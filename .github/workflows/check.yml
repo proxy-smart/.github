@@ -67,6 +67,9 @@ on:
           org's own packages. A repo installing @max-health-inc packages does need
           it: the workflow token is scoped to the repository's own org.
         required: false
+      MAXHEALTH_NPM_TOKEN:
+        description: 'npm.maxhealth.tech install token, for a repo whose bunfig.toml reads it for @babelfhir-ts packages. Optional.'
+        required: false
 
 permissions:
   actions: read
@@ -78,6 +81,11 @@ jobs:
     name: lint + typecheck + test + build
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout-minutes }}
+    # bunfig.toml maps the scopes to their registries and reads the tokens from the environment, so they are set
+    # for the install and every step after: a script that installs on demand needs them too.
+    env:
+      GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
+      MAXHEALTH_NPM_TOKEN: ${{ secrets.MAXHEALTH_NPM_TOKEN }}
     steps:
       - name: Skip a tree this gate already passed
         id: verified
@@ -94,37 +102,24 @@ jobs:
         with:
           bun-version: ${{ inputs.bun-version }}
 
-      # bunfig.toml maps the scopes to npm.pkg.github.com and reads the token from
-      # $GH_PACKAGES_TOKEN, so it is exported for the install and every step after:
-      # a script that installs on demand needs it too.
       - name: Install
         if: steps.verified.outputs.verified != 'true'
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
         run: ${{ inputs.install }}
 
       - name: Lint
         if: steps.verified.outputs.verified != 'true' && (inputs.lint != '')
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
         run: ${{ inputs.lint }}
 
       - name: Typecheck
         if: steps.verified.outputs.verified != 'true' && (inputs.typecheck != '')
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
         run: ${{ inputs.typecheck }}
 
       - name: Test
         if: steps.verified.outputs.verified != 'true' && (inputs.test != '')
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
         run: ${{ inputs.test }}
 
       - name: Build
         if: steps.verified.outputs.verified != 'true' && (inputs.build != '')
-        env:
-          GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || github.token }}
         run: ${{ inputs.build }}
 
       - name: Record the verified tree

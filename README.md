@@ -47,4 +47,5 @@ registry publishes nothing and says so in the run summary, so an ordinary merge 
 no-op rather than a red build.
 
 `GH_PACKAGES_TOKEN` must exist as an org secret: one token for reads *and* writes. Splitting
-them is what left `shared-ui` 401'ing on install for months, invisibly.
+them is what left `shared-ui` 401'ing on install for months, invisibly. `MAXHEALTH_NPM_TOKEN` is
+optional and only needed by a repo that installs `@babelfhir-ts` packages from npm.maxhealth.tech.
